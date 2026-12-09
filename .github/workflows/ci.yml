@@ -26,3 +26,37 @@ jobs:
         run: docker build -f src/ConexaoSolidaria.Api/Dockerfile -t conexao-solidaria-api:${{ github.sha }} .
       - name: Docker image - Donations
         run: docker build -f src/ConexaoSolidaria.Donations.Worker/Dockerfile -t conexao-solidaria-donations:${{ github.sha }} .
+
+      # As aplicações podem iniciar ligeiramente depois que o docker run retorna.
+      # Use polling pois um curl imediato pode dar "connection reset" durante o startup.
+      - name: Smoke test - API e Donations
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name cs-api -p 127.0.0.1:5080:8080 conexao-solidaria-api:${{ github.sha }}
+          docker run -d --name cs-donations -p 127.0.0.1:5081:8080 conexao-solidaria-donations:${{ github.sha }}
+
+          cleanup() {
+            docker logs cs-api || true
+            docker logs cs-donations || true
+            docker rm -f cs-api cs-donations >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          wait_for_health() {
+            local service="$1"
+            local url="$2"
+            for attempt in {1..30}; do
+              if curl --fail --silent --max-time 2 "$url" >/dev/null; then
+                echo "$service: /health OK"
+                return 0
+              fi
+              sleep 1
+            done
+            echo "Falha: $service não respondeu em $url" >&2
+            return 1
+          }
+
+          wait_for_health "API" "http://127.0.0.1:5080/health"
+          wait_for_health "Donations" "http://127.0.0.1:5081/health"
+          docker ps --filter name=cs-

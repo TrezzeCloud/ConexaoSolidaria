@@ -1,0 +1,23 @@
+# .NET / Visual Studio / VS Code
+**/bin/
+**/obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+TestResults/
+**/coverage/
+*.coverage
+*.trx
+
+# Configuração e segredos locais
+.env
+.env.*
+!.env.example
+**/appsettings.Development.local.json
+**/secrets.json
+
+# OS
+.DS_Store
+Thumbs.db

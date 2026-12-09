@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ConexaoSolidaria.Api/ConexaoSolidaria.Api.csproj" />
+    <Project Path="src/ConexaoSolidaria.Donations.Worker/ConexaoSolidaria.Donations.Worker.csproj" />
+    <Project Path="src/ConexaoSolidaria.Contracts/ConexaoSolidaria.Contracts.csproj" />
+  </Folder>
+</Solution>

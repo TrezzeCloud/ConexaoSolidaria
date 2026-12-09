@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>ConexaoSolidaria.Donations.Worker</AssemblyName>
+    <RootNamespace>ConexaoSolidaria.Donations.Worker</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ConexaoSolidaria.Contracts/ConexaoSolidaria.Contracts.csproj" />
+  </ItemGroup>
+</Project>

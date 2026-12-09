@@ -1,0 +1,28 @@
+name: CI - ConexaoSolidaria
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install .NET SDK 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore ConexaoSolidaria.slnx
+      - name: Build
+        run: dotnet build ConexaoSolidaria.slnx --configuration Release --no-restore
+      - name: Docker image - API
+        run: docker build -f src/ConexaoSolidaria.Api/Dockerfile -t conexao-solidaria-api:${{ github.sha }} .
+      - name: Docker image - Donations
+        run: docker build -f src/ConexaoSolidaria.Donations.Worker/Dockerfile -t conexao-solidaria-donations:${{ github.sha }} .

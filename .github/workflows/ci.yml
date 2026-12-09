@@ -27,8 +27,8 @@ jobs:
       - name: Docker image - Donations
         run: docker build -f src/ConexaoSolidaria.Donations.Worker/Dockerfile -t conexao-solidaria-donations:${{ github.sha }} .
 
-      # Verifica se as imagens construídas realmente iniciam e respondem ao HTTP.
-      # A conexão com PostgreSQL e RabbitMQ será testada após implementar as integrações.
+      # As aplicações podem iniciar ligeiramente depois que o docker run retorna.
+      # Use polling pois um curl imediato pode dar "connection reset" durante o startup.
       - name: Smoke test - API e Donations
         shell: bash
         run: |
@@ -43,8 +43,20 @@ jobs:
           }
           trap cleanup EXIT
 
-          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:5080/health
-          echo "API: /health OK"
-          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:5081/health
-          echo "Donations: /health OK"
+          wait_for_health() {
+            local service="$1"
+            local url="$2"
+            for attempt in {1..30}; do
+              if curl --fail --silent --max-time 2 "$url" >/dev/null; then
+                echo "$service: /health OK"
+                return 0
+              fi
+              sleep 1
+            done
+            echo "Falha: $service não respondeu em $url" >&2
+            return 1
+          }
+
+          wait_for_health "API" "http://127.0.0.1:5080/health"
+          wait_for_health "Donations" "http://127.0.0.1:5081/health"
           docker ps --filter name=cs-

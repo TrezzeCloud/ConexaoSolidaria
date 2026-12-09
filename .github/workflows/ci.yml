@@ -26,3 +26,25 @@ jobs:
         run: docker build -f src/ConexaoSolidaria.Api/Dockerfile -t conexao-solidaria-api:${{ github.sha }} .
       - name: Docker image - Donations
         run: docker build -f src/ConexaoSolidaria.Donations.Worker/Dockerfile -t conexao-solidaria-donations:${{ github.sha }} .
+
+      # Verifica se as imagens construídas realmente iniciam e respondem ao HTTP.
+      # A conexão com PostgreSQL e RabbitMQ será testada após implementar as integrações.
+      - name: Smoke test - API e Donations
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name cs-api -p 127.0.0.1:5080:8080 conexao-solidaria-api:${{ github.sha }}
+          docker run -d --name cs-donations -p 127.0.0.1:5081:8080 conexao-solidaria-donations:${{ github.sha }}
+
+          cleanup() {
+            docker logs cs-api || true
+            docker logs cs-donations || true
+            docker rm -f cs-api cs-donations >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:5080/health
+          echo "API: /health OK"
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:5081/health
+          echo "Donations: /health OK"
+          docker ps --filter name=cs-
